@@ -7,6 +7,8 @@
   const counterBar = $('#counterBar');
   const revealCountdown = $('#revealCountdown');
   const cameraInput = $('#cameraInput');
+  const galleryInput = $('#galleryInput');
+  const sourceMenu = $('#sourceMenu');
   const cameraButton = $('#cameraButton');
   const uploadButton = $('#uploadButton');
   const retakeButton = $('#retakeButton');
@@ -58,25 +60,33 @@
     if (pendingCount > 0) setMessage(`Sem conexão • ${pendingLabel()} na fila`, '', true);
   });
 
-  cameraButton.addEventListener('click', openCamera);
+  cameraButton.addEventListener('click', openSourceMenu);
   retakeButton.addEventListener('click', () => {
     discardPrepared();
-    openCamera();
+    openSourceMenu();
   });
+  $('#sourceCamera').addEventListener('click', () => pickFrom(cameraInput));
+  $('#sourceGallery').addEventListener('click', () => pickFrom(galleryInput));
+  sourceMenu.querySelectorAll('[data-close]').forEach((el) => el.addEventListener('click', closeSourceMenu));
   closeSheet.addEventListener('click', () => {
     discardPrepared();
     hideSheet();
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !sheet.hidden) {
+    if (e.key === 'Escape' && !sourceMenu.hidden) {
+      closeSourceMenu();
+    } else if (e.key === 'Escape' && !sheet.hidden) {
       discardPrepared();
       hideSheet();
     }
   });
 
-  cameraInput.addEventListener('change', async () => {
-    const file = cameraInput.files?.[0];
-    cameraInput.value = '';
+  cameraInput.addEventListener('change', () => handlePicked(cameraInput));
+  galleryInput.addEventListener('change', () => handlePicked(galleryInput));
+
+  async function handlePicked(input) {
+    const file = input.files?.[0];
+    input.value = '';
     if (!file) return;
 
     discardPrepared();
@@ -95,7 +105,7 @@
       hideSheet();
       setMessage(err.message || 'Não consegui processar essa foto.', 'error');
     }
-  });
+  }
 
   uploadButton.addEventListener('click', async () => {
     if (!prepared || remaining() <= 0) return;
@@ -289,9 +299,22 @@
     });
   }
 
-  function openCamera() {
+  function openSourceMenu() {
     if (remaining() <= 0) return;
-    cameraInput.click();
+    sourceMenu.hidden = false;
+    requestAnimationFrame(() => sourceMenu.classList.add('is-open'));
+    $('#sourceCamera').focus({ preventScroll: true });
+  }
+
+  function closeSourceMenu() {
+    sourceMenu.classList.remove('is-open');
+    setTimeout(() => { if (!sourceMenu.classList.contains('is-open')) sourceMenu.hidden = true; }, 220);
+  }
+
+  function pickFrom(input) {
+    // O click no input precisa acontecer dentro do gesto do usuário.
+    input.click();
+    closeSourceMenu();
   }
 
   function showSheet() {
